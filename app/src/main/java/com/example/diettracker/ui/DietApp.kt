@@ -77,7 +77,7 @@ fun DietApp(viewModel: DietViewModel = viewModel()) {
                 1 -> WeightScreen(viewModel)
                 2 -> MealScreen(viewModel)
                 3 -> ExerciseScreen(viewModel)
-                4 -> TimerScreen()
+                4 -> TimerScreen(viewModel)
             }
         }
     }

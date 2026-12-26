@@ -6,7 +6,9 @@ import androidx.lifecycle.viewModelScope
 import com.example.diettracker.analysis.GeminiAnalyzer
 import com.example.diettracker.analysis.WeeklyAnalyzer
 import com.example.diettracker.data.ExerciseRecord
+import com.example.diettracker.data.FoodPresetEntity
 import com.example.diettracker.data.MealRecord
+import com.example.diettracker.data.TimerPresetEntity
 import com.example.diettracker.data.UserProfile
 import com.example.diettracker.data.WeightRecord
 import com.example.diettracker.di.ServiceLocator
@@ -28,6 +30,13 @@ data class AiAdviceState(
     val loading: Boolean = false,
     val usedGemini: Boolean = false,
     val text: String? = null,
+    val error: String? = null
+)
+
+/** Gemini による食事カロリー推定の表示状態 */
+data class EstimateState(
+    val loading: Boolean = false,
+    val kcal: Int? = null,
     val error: String? = null
 )
 
@@ -78,6 +87,48 @@ class DietViewModel(app: Application) : AndroidViewModel(app) {
 
     private val _aiAdvice = MutableStateFlow(AiAdviceState())
     val aiAdvice: StateFlow<AiAdviceState> = _aiAdvice.asStateFlow()
+
+    // ---- 食事・タイマーのカスタムプリセット ----
+    val foodPresets: StateFlow<List<FoodPresetEntity>> = repo.foodPresets()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val timerPresets: StateFlow<List<TimerPresetEntity>> = repo.timerPresets()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    fun addFoodPreset(name: String, kcal: Int) = viewModelScope.launch {
+        repo.addFoodPreset(name, kcal)
+    }
+
+    fun deleteFoodPreset(id: Long) = viewModelScope.launch { repo.deleteFoodPreset(id) }
+
+    fun addTimerPreset(label: String, prepareSec: Int, trainSec: Int, restSec: Int, rounds: Int) =
+        viewModelScope.launch {
+            repo.addTimerPreset(label, prepareSec, trainSec, restSec, rounds)
+        }
+
+    fun deleteTimerPreset(id: Long) = viewModelScope.launch { repo.deleteTimerPreset(id) }
+
+    // ---- Gemini による食事カロリー推定 ----
+    private val _estimate = MutableStateFlow(EstimateState())
+    val estimate: StateFlow<EstimateState> = _estimate.asStateFlow()
+
+    fun resetEstimate() {
+        _estimate.value = EstimateState()
+    }
+
+    fun estimateKcal(mealName: String) = viewModelScope.launch {
+        val key = ApiKeyStore.apiKey(getApplication())
+        if (key.isEmpty()) {
+            _estimate.value = EstimateState(error = "右上の設定でGemini APIキーを保存すると使えます")
+            return@launch
+        }
+        _estimate.value = EstimateState(loading = true)
+        val result = GeminiAnalyzer.estimateKcal(key, ApiKeyStore.model(getApplication()), mealName)
+        _estimate.value = result.fold(
+            onSuccess = { EstimateState(kcal = it) },
+            onFailure = { EstimateState(error = it.message ?: "推定に失敗しました") }
+        )
+    }
 
     fun selectDate(date: LocalDate) {
         _selectedDate.value = date

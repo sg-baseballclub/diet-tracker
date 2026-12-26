@@ -40,53 +40,72 @@ object GeminiAnalyzer {
         return sb.toString()
     }
 
-    /** Gemini API を呼び、アドバイス本文を返す。失敗は Result.failure。 */
+    /** Gemini API を呼び、テキスト応答を返す共通部品。失敗は Result.failure。 */
+    private suspend fun postGenerate(apiKey: String, model: String, prompt: String): Result<String> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val conn = URL(ENDPOINT.format(model)).openConnection() as HttpURLConnection
+                try {
+                    conn.requestMethod = "POST"
+                    conn.setRequestProperty("Content-Type", "application/json")
+                    conn.setRequestProperty("x-goog-api-key", apiKey)
+                    conn.connectTimeout = 15_000
+                    conn.readTimeout = 30_000
+                    conn.doOutput = true
+
+                    val body = JSONObject().put(
+                        "contents",
+                        JSONArray().put(
+                            JSONObject().put(
+                                "parts",
+                                JSONArray().put(JSONObject().put("text", prompt))
+                            )
+                        )
+                    )
+                    conn.outputStream.use { it.write(body.toString().toByteArray()) }
+
+                    val code = conn.responseCode
+                    val text = (if (code in 200..299) conn.inputStream else conn.errorStream)
+                        ?.bufferedReader()?.use { it.readText() } ?: ""
+                    if (code !in 200..299) {
+                        throw IOException("Gemini API error (HTTP $code): ${text.take(200)}")
+                    }
+
+                    val parts = JSONObject(text)
+                        .getJSONArray("candidates")
+                        .getJSONObject(0)
+                        .getJSONObject("content")
+                        .getJSONArray("parts")
+                    buildString {
+                        for (i in 0 until parts.length()) {
+                            append(parts.getJSONObject(i).optString("text"))
+                        }
+                    }.trim().ifEmpty { throw IOException("Gemini API が空の応答を返しました") }
+                } finally {
+                    conn.disconnect()
+                }
+            }
+        }
+
+    /** 週間アドバイスを生成(「・」箇条書き想定)。失敗時は呼び出し側がフォールバック。 */
     suspend fun generateAdvice(
         apiKey: String,
         model: String,
         analysis: WeeklyAnalysis
-    ): Result<String> = withContext(Dispatchers.IO) {
-        runCatching {
-            val conn = URL(ENDPOINT.format(model)).openConnection() as HttpURLConnection
-            try {
-                conn.requestMethod = "POST"
-                conn.setRequestProperty("Content-Type", "application/json")
-                conn.setRequestProperty("x-goog-api-key", apiKey)
-                conn.connectTimeout = 15_000
-                conn.readTimeout = 30_000
-                conn.doOutput = true
+    ): Result<String> = postGenerate(apiKey, model, buildPrompt(analysis))
 
-                val body = JSONObject().put(
-                    "contents",
-                    JSONArray().put(
-                        JSONObject().put(
-                            "parts",
-                            JSONArray().put(JSONObject().put("text", buildPrompt(analysis)))
-                        )
-                    )
-                )
-                conn.outputStream.use { it.write(body.toString().toByteArray()) }
+    /** 食事カロリー推定のプロンプト(単体テスト対象) */
+    fun estimatePrompt(mealName: String): String =
+        "「${mealName}」を1食として食べた場合のカロリーを、最も一般的な量で見積もり、" +
+            "kcalの整数だけを出力してください。数字以外(単位・説明・句読点)は一切書かないでください。"
 
-                val code = conn.responseCode
-                val text = (if (code in 200..299) conn.inputStream else conn.errorStream)
-                    ?.bufferedReader()?.use { it.readText() } ?: ""
-                if (code !in 200..299) {
-                    throw IOException("Gemini API error (HTTP $code): ${text.take(200)}")
-                }
+    /** 応答テキストから最初の整数を読み取る(単体テスト対象) */
+    fun parseEstimatedKcal(text: String): Int? =
+        Regex("\\d+").find(text)?.value?.toIntOrNull()
 
-                val parts = JSONObject(text)
-                    .getJSONArray("candidates")
-                    .getJSONObject(0)
-                    .getJSONObject("content")
-                    .getJSONArray("parts")
-                buildString {
-                    for (i in 0 until parts.length()) {
-                        append(parts.getJSONObject(i).optString("text"))
-                    }
-                }.trim().ifEmpty { throw IOException("Gemini API が空の応答を返しました") }
-            } finally {
-                conn.disconnect()
-            }
+    /** 食事名からカロリーを推定(kcal)。失敗時は Result.failure。 */
+    suspend fun estimateKcal(apiKey: String, model: String, mealName: String): Result<Int> =
+        postGenerate(apiKey, model, estimatePrompt(mealName)).mapCatching { text ->
+            parseEstimatedKcal(text) ?: throw IOException("カロリーを推定できませんでした: ${text.take(100)}")
         }
-    }
 }

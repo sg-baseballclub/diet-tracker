@@ -2,6 +2,8 @@ package com.example.diettracker
 
 import com.example.diettracker.analysis.GeminiAnalyzer
 import com.example.diettracker.analysis.WeeklyAnalysis
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -44,5 +46,20 @@ class GeminiAnalyzerTest {
         val prompt = GeminiAnalyzer.buildPrompt(analysis)
         assertTrue(prompt.contains("「・」"))
         assertTrue(prompt.contains("コーチ"))
+    }
+
+    @Test
+    fun estimatePromptContainsMealName() {
+        val prompt = GeminiAnalyzer.estimatePrompt("ラーメン")
+        assertTrue(prompt.contains("ラーメン"))
+        assertTrue(prompt.contains("整数"))
+    }
+
+    @Test
+    fun parseEstimatedKcal_readsFirstInteger() {
+        assertEquals(486, GeminiAnalyzer.parseEstimatedKcal("約 486 kcal です"))
+        assertEquals(120, GeminiAnalyzer.parseEstimatedKcal("120"))
+        assertNull(GeminiAnalyzer.parseEstimatedKcal("わかりません"))
+        assertNull(GeminiAnalyzer.parseEstimatedKcal(""))
     }
 }

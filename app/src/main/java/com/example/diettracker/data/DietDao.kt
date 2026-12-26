@@ -51,4 +51,30 @@ interface DietDao {
 
     @Query("DELETE FROM exercise_records WHERE id = :id")
     suspend fun deleteExercise(id: Long)
+
+    // ---- 食事プリセット ----
+    @Query("SELECT * FROM food_presets ORDER BY id")
+    fun foodPresets(): Flow<List<FoodPresetEntity>>
+
+    @Query("SELECT COUNT(*) FROM food_presets")
+    suspend fun foodPresetCount(): Int
+
+    @Insert
+    suspend fun insertFoodPreset(preset: FoodPresetEntity): Long
+
+    @Query("DELETE FROM food_presets WHERE id = :id")
+    suspend fun deleteFoodPreset(id: Long)
+
+    // ---- タイマープリセット ----
+    @Query("SELECT * FROM timer_presets ORDER BY id")
+    fun timerPresets(): Flow<List<TimerPresetEntity>>
+
+    @Query("SELECT COUNT(*) FROM timer_presets")
+    suspend fun timerPresetCount(): Int
+
+    @Insert
+    suspend fun insertTimerPreset(preset: TimerPresetEntity): Long
+
+    @Query("DELETE FROM timer_presets WHERE id = :id")
+    suspend fun deleteTimerPreset(id: Long)
 }

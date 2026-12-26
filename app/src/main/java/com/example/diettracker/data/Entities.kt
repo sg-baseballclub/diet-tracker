@@ -53,3 +53,22 @@ data class ExerciseRecord(
 
 /** 将来の複数ユーザー拡張用。現在はすべて "me" に固定。 */
 const val CURRENT_USER_ID = "me"
+
+/** 食事プリセット(ユーザーが追加・削除できる) */
+@Entity(tableName = "food_presets")
+data class FoodPresetEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val kcal: Int
+)
+
+/** タイマープリセット(ユーザーが追加・削除できる) */
+@Entity(tableName = "timer_presets")
+data class TimerPresetEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val label: String,
+    val prepareSec: Int,
+    val trainSec: Int,
+    val restSec: Int,
+    val rounds: Int
+)

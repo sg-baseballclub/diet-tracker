@@ -18,8 +18,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -28,6 +32,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -40,6 +45,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.diettracker.ui.DietViewModel
 import kotlinx.coroutines.delay
 
 /** タイマーのフェーズ */
@@ -51,7 +58,7 @@ data class TimerSession(val steps: List<TimerStep>)
 
 object TimerSessionBuilder {
 
-    /** 準備 → (トレーニング → レスト)×ラウ数(最終ラウンドのレストは省略) のステップ列を組む */
+    /** 準備 → (トレーニング → レスト)×ラウンド数(最終ラウンドのレストは省略) のステップ列を組む */
     fun build(prepareSec: Int, trainSec: Int, restSec: Int, rounds: Int): TimerSession {
         val steps = mutableListOf<TimerStep>()
         if (prepareSec > 0) steps.add(TimerStep(TimerPhase.PREPARE, prepareSec, 1))
@@ -62,15 +69,6 @@ object TimerSessionBuilder {
         return TimerSession(steps)
     }
 }
-
-data class TimerPreset(val label: String, val prepare: Int, val train: Int, val rest: Int, val rounds: Int)
-
-private val timerPresets = listOf(
-    TimerPreset("Tabata 10/20 ×8", 10, 20, 10, 8),
-    TimerPreset("HIIT 15/45 ×6", 15, 45, 15, 6),
-    TimerPreset("筋トレ 20/40/60 ×5", 20, 40, 60, 5),
-    TimerPreset("自重 30/30 ×10", 5, 30, 30, 10)
-)
 
 /** フェーズ切替時の通知音(ビープ)とバイブレーション */
 class TimerSignals(private val context: Context) {
@@ -114,7 +112,10 @@ private fun phaseLabel(phase: TimerPhase): String = when (phase) {
 }
 
 @Composable
-fun TimerScreen() {
+fun TimerScreen(viewModel: DietViewModel) {
+    val timerPresets by viewModel.timerPresets.collectAsStateWithLifecycle()
+    var showManageDialog by remember { mutableStateOf(false) }
+
     var prepareText by rememberSaveable { mutableStateOf("10") }
     var trainText by rememberSaveable { mutableStateOf("30") }
     var restText by rememberSaveable { mutableStateOf("15") }
@@ -145,7 +146,7 @@ fun TimerScreen() {
         }
     }
 
-    androidx.compose.runtime.LaunchedEffect(session, running) {
+    LaunchedEffect(session, running) {
         val s = session ?: return@LaunchedEffect
         while (running && !finished) {
             delay(1000)
@@ -168,6 +169,8 @@ fun TimerScreen() {
             })
         } else {
             ConfigView(
+                timerPresets = timerPresets,
+                onOpenManage = { showManageDialog = true },
                 prepareText = prepareText,
                 trainText = trainText,
                 restText = restText,
@@ -218,11 +221,19 @@ fun TimerScreen() {
             }
         )
     }
+
+    if (showManageDialog) {
+        ManageTimerDialog(
+            viewModel = viewModel,
+            onDismiss = { showManageDialog = false }
+        )
+    }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ConfigView(
+    timerPresets: List<com.example.diettracker.data.TimerPresetEntity>,
+    onOpenManage: () -> Unit,
     prepareText: String,
     trainText: String,
     restText: String,
@@ -253,14 +264,17 @@ private fun ConfigView(
             timerPresets.forEach { preset ->
                 AssistChip(
                     onClick = {
-                        onPrepareChange(preset.prepare.toString())
-                        onTrainChange(preset.train.toString())
-                        onRestChange(preset.rest.toString())
+                        onPrepareChange(preset.prepareSec.toString())
+                        onTrainChange(preset.trainSec.toString())
+                        onRestChange(preset.restSec.toString())
                         onRoundsChange(preset.rounds.toString())
                     },
                     label = { Text(preset.label, style = MaterialTheme.typography.labelSmall) }
                 )
             }
+        }
+        TextButton(onClick = onOpenManage) {
+            Text("プリセット編集(追加・削除)", style = MaterialTheme.typography.labelMedium)
         }
 
         OutlinedTextField(
@@ -304,6 +318,111 @@ private fun ConfigView(
             Text("スタート")
         }
     }
+}
+
+/** タイマープリセットの追加・削除 */
+@Composable
+private fun ManageTimerDialog(viewModel: DietViewModel, onDismiss: () -> Unit) {
+    val presets by viewModel.timerPresets.collectAsStateWithLifecycle()
+    var label by remember { mutableStateOf("") }
+    var prepareText by remember { mutableStateOf("10") }
+    var trainText by remember { mutableStateOf("30") }
+    var restText by remember { mutableStateOf("15") }
+    var roundsText by remember { mutableStateOf("5") }
+
+    val prepare = prepareText.toIntOrNull()?.coerceAtLeast(0)
+    val train = trainText.toIntOrNull()?.takeIf { it > 0 }
+    val rest = restText.toIntOrNull()?.coerceAtLeast(0)
+    val rounds = roundsText.toIntOrNull()?.takeIf { it > 0 }
+    val valid = train != null && rounds != null
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("タイマープリセット編集") },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                OutlinedTextField(
+                    value = label,
+                    onValueChange = { label = it },
+                    label = { Text("ラベル(例: 自分のHIIT)") },
+                    singleLine = true
+                )
+                OutlinedTextField(
+                    value = prepareText,
+                    onValueChange = { prepareText = it },
+                    label = { Text("準備 (秒)") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    singleLine = true
+                )
+                OutlinedTextField(
+                    value = trainText,
+                    onValueChange = { trainText = it },
+                    label = { Text("トレーニング (秒)") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    singleLine = true
+                )
+                OutlinedTextField(
+                    value = restText,
+                    onValueChange = { restText = it },
+                    label = { Text("レスト (秒)") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    singleLine = true
+                )
+                OutlinedTextField(
+                    value = roundsText,
+                    onValueChange = { roundsText = it },
+                    label = { Text("ラウンド数") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    singleLine = true
+                )
+                TextButton(
+                    enabled = valid,
+                    onClick = {
+                        viewModel.addTimerPreset(
+                            label = label.trim().ifEmpty { "プリセット" },
+                            prepareSec = prepare ?: 0,
+                            trainSec = train!!,
+                            restSec = rest ?: 0,
+                            rounds = rounds!!
+                        )
+                        label = ""
+                    }
+                ) { Text("追加する") }
+
+                Text(
+                    "登録済みプリセット(×で削除)",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                presets.forEach { preset ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(preset.label, style = MaterialTheme.typography.bodyMedium)
+                            Text(
+                                "準備%d秒 / トレ%d秒 / レスト%d秒 × %d回".format(
+                                    preset.prepareSec, preset.trainSec, preset.restSec, preset.rounds
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        IconButton(onClick = { viewModel.deleteTimerPreset(preset.id) }) {
+                            Icon(Icons.Filled.Delete, contentDescription = "削除")
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text("閉じる") }
+        }
+    )
 }
 
 @Composable

@@ -20,8 +20,24 @@ object ServiceLocator {
                 context.applicationContext,
                 DietDatabase::class.java,
                 "diet_tracker.db"
-            ).build().also { database = it }
+            )
+                .addMigrations(DietDatabase.MIGRATION_1_2)
+                .build()
+                .also { db -> seedDefaults(db); database = db }
         }
+
+    /** プリセットが空のときだけデフォルトを投入(2回目以降の起動では何もしない) */
+    private fun seedDefaults(db: DietDatabase) {
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+            val dao = db.dietDao()
+            if (dao.foodPresetCount() == 0) {
+                Presets.foods.forEach { dao.insertFoodPreset(it) }
+            }
+            if (dao.timerPresetCount() == 0) {
+                Presets.timerDefaults.forEach { dao.insertTimerPreset(it) }
+            }
+        }
+    }
 
     fun repository(context: Context): DietRepository =
         DietRepository(database(context).dietDao())

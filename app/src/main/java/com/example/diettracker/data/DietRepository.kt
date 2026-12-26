@@ -54,4 +54,30 @@ class DietRepository(private val dao: DietDao) {
     }
 
     suspend fun deleteExercise(id: Long) = dao.deleteExercise(id)
+
+    // ---- 食事プリセット ----
+    fun foodPresets(): Flow<List<FoodPresetEntity>> = dao.foodPresets()
+
+    suspend fun addFoodPreset(name: String, kcal: Int) {
+        dao.insertFoodPreset(FoodPresetEntity(name = name, kcal = kcal))
+    }
+
+    suspend fun deleteFoodPreset(id: Long) = dao.deleteFoodPreset(id)
+
+    // ---- タイマープリセット ----
+    fun timerPresets(): Flow<List<TimerPresetEntity>> = dao.timerPresets()
+
+    suspend fun addTimerPreset(label: String, prepareSec: Int, trainSec: Int, restSec: Int, rounds: Int) {
+        dao.insertTimerPreset(
+            TimerPresetEntity(
+                label = label,
+                prepareSec = prepareSec,
+                trainSec = trainSec,
+                restSec = restSec,
+                rounds = rounds
+            )
+        )
+    }
+
+    suspend fun deleteTimerPreset(id: Long) = dao.deleteTimerPreset(id)
 }

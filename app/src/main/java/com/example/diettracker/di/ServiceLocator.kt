@@ -4,6 +4,10 @@ import android.content.Context
 import androidx.room.Room
 import com.example.diettracker.data.DietDatabase
 import com.example.diettracker.data.DietRepository
+import com.example.diettracker.data.Presets
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 /**
  * 軽量な依存関係の束ね役。
@@ -28,7 +32,7 @@ object ServiceLocator {
 
     /** プリセットが空のときだけデフォルトを投入(2回目以降の起動では何もしない) */
     private fun seedDefaults(db: DietDatabase) {
-        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+        CoroutineScope(Dispatchers.IO).launch {
             val dao = db.dietDao()
             if (dao.foodPresetCount() == 0) {
                 Presets.foods.forEach { dao.insertFoodPreset(it) }

@@ -128,6 +128,7 @@ fun MealScreen(viewModel: DietViewModel) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AddMealDialog(
     viewModel: DietViewModel,

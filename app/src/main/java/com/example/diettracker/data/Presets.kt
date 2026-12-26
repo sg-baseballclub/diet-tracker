@@ -10,26 +10,26 @@ object Presets {
 
     /** 初回起動時に食事プリセットへ投入するデフォルト値 */
     val foods: List<FoodPresetEntity> = listOf(
-        FoodPreset("白ごはん 150g", 252),
-        FoodPreset("おにぎり 1個", 180),
-        FoodPreset("食パン 1枚", 168),
-        FoodPreset("うどん 1杯", 330),
-        FoodPreset("そば 1杯", 360),
-        FoodPreset("ラーメン 1杯", 480),
-        FoodPreset("牛丼(並)", 630),
-        FoodPreset("カレーライス", 640),
-        FoodPreset("寿司 8貫", 400),
-        FoodPreset("ハンバーガー", 480),
-        FoodPreset("ピザ 1切れ", 250),
-        FoodPreset("サラダ", 80),
-        FoodPreset("鶏むね肉 100g", 190),
-        FoodPreset("味噌汁 1杯", 60),
-        FoodPreset("バナナ 1本", 86),
-        FoodPreset("リンゴ 1個", 120),
-        FoodPreset("ヨーグルト", 60),
-        FoodPreset("アイスクリーム", 200),
-        FoodPreset("ビール 350ml", 140),
-        FoodPreset("日本酒 1合", 185)
+        FoodPresetEntity(name = "白ごはん 150g", kcal = 252),
+        FoodPresetEntity(name = "おにぎり 1個", kcal = 180),
+        FoodPresetEntity(name = "食パン 1枚", kcal = 168),
+        FoodPresetEntity(name = "うどん 1杯", kcal = 330),
+        FoodPresetEntity(name = "そば 1杯", kcal = 360),
+        FoodPresetEntity(name = "ラーメン 1杯", kcal = 480),
+        FoodPresetEntity(name = "牛丼(並)", kcal = 630),
+        FoodPresetEntity(name = "カレーライス", kcal = 640),
+        FoodPresetEntity(name = "寿司 8貫", kcal = 400),
+        FoodPresetEntity(name = "ハンバーガー", kcal = 480),
+        FoodPresetEntity(name = "ピザ 1切れ", kcal = 250),
+        FoodPresetEntity(name = "サラダ", kcal = 80),
+        FoodPresetEntity(name = "鶏むね肉 100g", kcal = 190),
+        FoodPresetEntity(name = "味噌汁 1杯", kcal = 60),
+        FoodPresetEntity(name = "バナナ 1本", kcal = 86),
+        FoodPresetEntity(name = "リンゴ 1個", kcal = 120),
+        FoodPresetEntity(name = "ヨーグルト", kcal = 60),
+        FoodPresetEntity(name = "アイスクリーム", kcal = 200),
+        FoodPresetEntity(name = "ビール 350ml", kcal = 140),
+        FoodPresetEntity(name = "日本酒 1合", kcal = 185)
     )
 
     val exercises: List<ExercisePreset> = listOf(

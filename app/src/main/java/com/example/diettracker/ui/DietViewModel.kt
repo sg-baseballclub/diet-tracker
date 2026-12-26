@@ -7,9 +7,9 @@ import com.example.diettracker.analysis.GeminiAnalyzer
 import com.example.diettracker.analysis.WeeklyAnalyzer
 import com.example.diettracker.data.ExerciseRecord
 import com.example.diettracker.data.MealRecord
-import com.example.diettracker.data.ServiceLocator
 import com.example.diettracker.data.UserProfile
 import com.example.diettracker.data.WeightRecord
+import com.example.diettracker.di.ServiceLocator
 import com.example.diettracker.util.ApiKeyStore
 import com.example.diettracker.util.CalorieCalculator
 import com.example.diettracker.util.dbString

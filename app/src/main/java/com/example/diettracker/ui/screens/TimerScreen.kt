@@ -73,7 +73,7 @@ private val timerPresets = listOf(
 )
 
 /** フェーズ切替時の通知音(ビープ)とバイブレーション */
-class TimerSignals(context: Context) {
+class TimerSignals(private val context: Context) {
     private val tone = ToneGenerator(AudioManager.STREAM_MUSIC, 90)
 
     private fun vibrate(ms: Long) {

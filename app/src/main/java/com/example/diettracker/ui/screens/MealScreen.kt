@@ -122,6 +122,7 @@ fun MealScreen(viewModel: DietViewModel) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AddMealDialog(onDismiss: () -> Unit, onAdd: (String, Int) -> Unit) {
     var name by remember { mutableStateOf("") }

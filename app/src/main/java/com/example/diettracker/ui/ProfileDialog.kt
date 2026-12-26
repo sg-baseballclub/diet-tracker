@@ -2,7 +2,9 @@ package com.example.diettracker.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -13,11 +15,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.diettracker.analysis.GeminiAnalyzer
 
 /**
  * プロフィール(名前・身長・目標体重)と Gemini API 連携の設定ダイアログ。
@@ -46,7 +48,7 @@ fun ProfileDialog(viewModel: DietViewModel, onDismiss: () -> Unit) {
         title = { Text("設定") },
         text = {
             Column(
-                modifier = Modifier.verticalScrollable(),
+                modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 OutlinedTextField(
@@ -84,11 +86,11 @@ fun ProfileDialog(viewModel: DietViewModel, onDismiss: () -> Unit) {
                 OutlinedTextField(
                     value = model,
                     onValueChange = { model = it },
-                    label = { Text("GeminiモデルID(空欄なら ${com.example.diettracker.analysis.GeminiAnalyzer.DEFAULT_MODEL})") },
+                    label = { Text("GeminiモデルID(空欄なら ${GeminiAnalyzer.DEFAULT_MODEL})") },
                     singleLine = true
                 )
                 Text(
-                    "APIキーは端末内にのみ保存され、Gemini APIの呼び出しだけに使われます。 Google AI Studio (aistudio.google.com) で取得できます。",
+                    "APIキーは端末内にのみ保存され、Gemini APIの呼び出しだけに使われます。Google AI Studio (aistudio.google.com) で取得できます。",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -108,6 +110,3 @@ fun ProfileDialog(viewModel: DietViewModel, onDismiss: () -> Unit) {
         }
     )
 }
-
-private fun Modifier.verticalScrollable(): Modifier =
-    this.then(Modifier.padding(bottom = 4.dp))

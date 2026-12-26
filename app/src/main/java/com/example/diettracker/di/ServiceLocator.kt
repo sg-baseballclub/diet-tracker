@@ -24,5 +24,5 @@ object ServiceLocator {
         }
 
     fun repository(context: Context): DietRepository =
-        DietRepository(database(context))
+        DietRepository(database(context).dietDao())
 }
